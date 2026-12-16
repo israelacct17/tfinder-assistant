@@ -1,0 +1,539 @@
+<title>Listing assistant demo</title>
+<meta name="claude:search" content="A demo of TFinder's listing assistant with a real microphone and Google-powered suggestions. A seller types or speaks what they are selling in one sentence, with tap-to-add suggestions for brands, models, sizes and towns like a phone keyboard, and the assistant fills the listing form: title, category, price, condition, city and state, then asks for photos. It looks like a chat beside a filled listing card in a warm chocolate theme. Nothing is posted; it is a test page.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B0604;--panel:#1A0F0A;--panel2:#24150D;--line:#3A2317;--line2:#5A3722;--ink:#F6EDE4;--muted:#B39C8B;--acc:#C9824A;--acc2:#8E5228;--cream:#F6E2CC;--choc:#5C3420;--price:#E8B27A;--ok:#7FCB8A;--warn:#F0B35A}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);background-image:radial-gradient(circle at 85% -25%,transparent 44%,rgba(214,140,82,.55) 45.2%,rgba(214,140,82,.12) 48%,transparent 54%),radial-gradient(130% 55% at 50% 112%,rgba(214,140,82,.25) 0%,rgba(160,92,48,.10) 40%,transparent 62%);background-attachment:fixed;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding-block:clamp(18px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:18px}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.5px}
+.tag{font-size:13px;font-weight:700;color:var(--cream);background:var(--choc);border:1px solid var(--line2);border-radius:20px;padding:3px 11px}
+.lead{color:var(--muted);margin:0 0 18px;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;box-shadow:0 0 40px rgba(214,140,82,.08),0 18px 40px rgba(0,0,0,.45)}
+.chat{display:flex;flex-direction:column;min-height:520px}
+.msgs{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;max-height:62vh}
+.b{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.b.ai{background:var(--panel);border:1px solid var(--line2);border-bottom-left-radius:4px;align-self:flex-start}
+.b.me{background:linear-gradient(180deg,var(--acc),var(--acc2));color:#FFF6EC;border-bottom-right-radius:4px;align-self:flex-end}
+.b.ai b{color:var(--price)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.sugg{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:10px 12px 0;scrollbar-width:none;min-height:46px}
+.sugg span{flex:none;font-size:12px;color:var(--muted);font-weight:600}
+.sugg button{flex:none;font:600 14px Inter,system-ui,sans-serif;color:#1B0F08;background:var(--price);border:0;border-radius:20px;padding:7px 13px;min-height:36px;cursor:pointer}
+.sugg button.p{background:var(--cream)}
+.chips button{flex:none;font:500 13px Inter,system-ui,sans-serif;color:var(--cream);background:transparent;border:1px solid var(--line2);border-radius:20px;padding:7px 12px;min-height:36px;cursor:pointer}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.mic{min-width:52px;font-size:20px;padding:0}.mic.on{background:#B3261E;border-color:#B3261E;animation:pulse 1.2s infinite}@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(179,38,30,.25)}}
+.sugg button.g{background:#fffffe;color:#1B0F08}
+.composer textarea{flex:1;resize:none;min-height:48px;max-height:140px;font:16px/1.4 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:14px;padding:12px}
+.composer textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn{font:700 15px Inter,system-ui,sans-serif;border:0;border-radius:14px;padding:0 16px;min-height:48px;cursor:pointer;background:linear-gradient(180deg,var(--acc),var(--acc2));color:#FFF6EC}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--cream)}
+.hint{font-size:13px;color:var(--muted);padding:0 14px 12px}
+.side{display:flex;flex-direction:column;gap:18px}
+.pv{overflow:hidden}
+.pvimg{aspect-ratio:4/3;background:var(--panel);display:grid;place-items:center;color:var(--muted);font-size:14px;position:relative;overflow:hidden}
+.pvimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pvimg .ct{position:absolute;left:10px;top:10px;background:var(--choc);color:var(--cream);border:1px solid var(--line2);font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px}
+.pvimg .n{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);font-size:12px;border-radius:6px;padding:2px 7px}
+.pvb{padding:14px 16px 16px}
+.pvb h2{font-size:20px;line-height:1.25;margin:0 0 4px}
+.pvp{color:var(--price);font-weight:800;font-size:20px}
+.pvm{color:var(--muted);font-size:14px;margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pills span{font-size:12px;border:1px solid var(--line2);border-radius:20px;padding:2px 9px;color:var(--cream)}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:0 16px 14px}
+.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none;border:1px solid var(--line2)}
+form{padding:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+form h3{grid-column:1/-1;margin:0;font-size:17px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:600}
+label.full{grid-column:1/-1}
+label.chk{flex-direction:row;align-items:center;gap:10px;color:var(--ink);font-size:14px;align-self:end;min-height:44px}
+label.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+input,select,textarea.f{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+textarea.f{min-height:90px;resize:vertical}
+.miss input,.miss select{border-color:var(--warn)}
+.miss span.m{color:var(--warn);font-weight:700}
+.row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.row .btn{flex:1 1 160px}
+.done{grid-column:1/-1;background:rgba(127,203,138,.12);border:1px solid rgba(127,203,138,.45);color:#cfeed4;border-radius:12px;padding:12px;font-size:14px}
+.note{font-size:13px;color:var(--muted);margin-top:16px}
+@media(prefers-reduced-motion:no-preference){.b{animation:pop .25s ease-out}@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+</style>
+
+<div class="wrap">
+  <header><h1>List it in one sentence</h1><span class="tag">TFinderV7 · test demo</span></header>
+  <p class="lead">Type or speak what you're selling, the way you'd tell a friend. The assistant fills the listing form for you. Nothing here is posted.</p>
+
+  <div class="grid">
+    <section class="card chat" aria-label="Listing assistant chat">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="chips" id="chips"></div>
+      <div class="sugg" id="sugg" aria-label="Suggestions" hidden></div>
+      <div class="composer">
+        <textarea id="say" rows="2" placeholder="e.g. Selling my iPhone 12 Pro Max 128gb, UK used, clean, 350k, Nsukka"></textarea>
+        <button class="btn ghost mic" id="mic" type="button" aria-label="Talk" aria-pressed="false">🎤</button>
+        <button class="btn" id="send" type="button">Send</button>
+      </div>
+      <div class="hint" id="hint">🎤 Tap the mic and talk freely — tap it again when you finish. If it doesn't work on your phone, use the mic on your keyboard.</div>
+    </section>
+
+    <div class="side">
+      <section class="card pv" aria-label="Listing preview">
+        <div class="pvimg" id="pvimg"><span>Your photos show here</span></div>
+        <div class="pvb">
+          <h2 id="pvt">Your item</h2>
+          <div class="pvp" id="pvp">₦ price</div>
+          <div class="pvm" id="pvm">City, State</div>
+          <div class="pills" id="pvpills"></div>
+        </div>
+        <div class="thumbs" id="thumbs"></div>
+      </section>
+
+      <section class="card" aria-label="Listing form">
+        <form id="form" novalidate>
+          <h3>Listing form (filled for you)</h3>
+          <label class="full" id="L_title">Title <input id="f_title" autocomplete="off"></label>
+          <label id="L_cat">Category <select id="f_cat"></select></label>
+          <label id="L_type">Type <input id="f_type" autocomplete="off"></label>
+          <label id="L_price">Price (₦) <input id="f_price" inputmode="numeric" autocomplete="off"></label>
+          <label id="L_cond">Condition <select id="f_cond"></select></label>
+          <label id="L_city">City / town <input id="f_city" autocomplete="off"></label>
+          <label id="L_state">State <select id="f_state"></select></label>
+          <label id="L_phone">Call number (optional) <input id="f_phone" inputmode="tel" autocomplete="tel" placeholder="0803 000 0000"></label>
+          <label class="chk" id="L_call"><input type="checkbox" id="f_call"> Show a Call button on this listing</label>
+          <label class="full" id="L_desc">Description <textarea class="f" id="f_desc"></textarea></label>
+          <label class="full" id="L_photos">Photos (up to 8) <input id="f_photos" type="file" accept="image/*" multiple></label>
+          <div class="row">
+            <button class="btn" id="post" type="submit">Post listing</button>
+            <button class="btn ghost" id="reset" type="button">Start over</button>
+          </div>
+          <div class="done" id="done" hidden></div>
+        </form>
+      </section>
+    </div>
+  </div>
+  <p class="note">Test page: the assistant runs on simple rules inside your phone (no paid AI), so it costs nothing per listing. Tell Claude what it gets wrong.</p>
+</div>
+
+<script>
+{
+/* ---------- knowledge ---------- */
+const CATS = { electronics: 'Electronics', cars: 'Cars', property: 'Property', home: 'Home & appliances', building: 'Building materials', food: 'Food', fashion: 'Fashion', services: 'Services' };
+const STATES = ['Abia','Adamawa','Akwa Ibom','Anambra','Bauchi','Bayelsa','Benue','Borno','Cross River','Delta','Ebonyi','Edo','Ekiti','Enugu','FCT Abuja','Gombe','Imo','Jigawa','Kaduna','Kano','Katsina','Kebbi','Kogi','Kwara','Lagos','Nasarawa','Niger','Ogun','Ondo','Osun','Oyo','Plateau','Rivers','Sokoto','Taraba','Yobe','Zamfara'];
+const CITY = { nsukka:['Nsukka','Enugu'], unn:['Nsukka','Enugu'], 'obollo':['Obollo-Afor','Enugu'], enugu:['Enugu','Enugu'], agbani:['Agbani','Enugu'], ikeja:['Ikeja','Lagos'], lekki:['Lekki','Lagos'], yaba:['Yaba','Lagos'], surulere:['Surulere','Lagos'], ajah:['Ajah','Lagos'], ikorodu:['Ikorodu','Lagos'], ojo:['Ojo','Lagos'], festac:['Festac','Lagos'], 'victoria island':['Victoria Island','Lagos'], lagos:['Lagos','Lagos'], abuja:['Abuja','FCT Abuja'], 'port harcourt':['Port Harcourt','Rivers'], ph:['Port Harcourt','Rivers'], ibadan:['Ibadan','Oyo'], ogbomoso:['Ogbomoso','Oyo'], ilorin:['Ilorin','Kwara'], benin:['Benin City','Edo'], warri:['Warri','Delta'], asaba:['Asaba','Delta'], owerri:['Owerri','Imo'], aba:['Aba','Abia'], umuahia:['Umuahia','Abia'], onitsha:['Onitsha','Anambra'], awka:['Awka','Anambra'], nnewi:['Nnewi','Anambra'], abakaliki:['Abakaliki','Ebonyi'], calabar:['Calabar','Cross River'], uyo:['Uyo','Akwa Ibom'], kano:['Kano','Kano'], kaduna:['Kaduna','Kaduna'], zaria:['Zaria','Kaduna'], jos:['Jos','Plateau'], ife:['Ile-Ife','Osun'], 'ile-ife':['Ile-Ife','Osun'], osogbo:['Osogbo','Osun'], akure:['Akure','Ondo'], abeokuta:['Abeokuta','Ogun'], ota:['Ota','Ogun'], lokoja:['Lokoja','Kogi'], makurdi:['Makurdi','Benue'], yenagoa:['Yenagoa','Bayelsa'], 'ado ekiti':['Ado-Ekiti','Ekiti'], minna:['Minna','Niger'], yola:['Yola','Adamawa'], maiduguri:['Maiduguri','Borno'] };
+const KW = {
+  cars: ['car','cars','toyota','honda','lexus','benz','mercedes','gle','gla','camry','corolla','highlander','venza','sienna','rav4','hyundai','kia','ford','nissan','peugeot','bmw','range rover','jeep','suv','acura','mazda','volkswagen','golf','prado','land cruiser','hilux','tokunbo car','accord','civic','es 350','rx 350'],
+  property: ['flat','self contain','self-contain','selfcon','self con','bedroom','duplex','bungalow','house','land','plot','shop space','office space','apartment','lodge','hostel','room and parlour','room for rent','acre'],
+  electronics: ['iphone','samsung','galaxy','phone','tecno','infinix','itel','redmi','xiaomi','pixel','oppo','vivo','laptop','hp laptop','dell','lenovo','macbook','tv','television','ps5','ps4','playstation','xbox','airpod','airpods','earbuds','headphone','headset','speaker','smartwatch','iwatch','apple watch','tablet','ipad','camera','power bank','powerbank','generator','inverter','solar panel','solar','charger','printer','router','mifi','pos machine'],
+  home: ['air fryer','kettle','toaster','pressing iron','vacuum cleaner','rice cooker','pot','pots','plates','cooler','sofa','chair','table','bed frame','mattress','wardrobe','furniture','curtain','rug','fridge','freezer','refrigerator','air conditioner','ac','microwave','blender','standing fan','fan','gas cooker','cooker','washing machine','dining','shelf','cabinet','water dispenser','iron'],
+  building: ['paint','emulsion','cement','blocks','tiles','roofing','iron rod','rods','pipes','plumbing materials','sand','granite','nails','planks','wood','pop','doors','window','wire','cable'],
+  food: ['cake','jollof','rice','chicken','small chops','shawarma','pizza','food','meal','soup','bread','snacks','drinks','zobo','yam','beans','catering','pastries','cupcakes','burger','suya','fish','plantain','egusi','fried rice'],
+  fashion: ['shoe','shoes','sneakers','boots','slippers','dress','gown','shirt','t-shirt','tshirt','jeans','trousers','bag','handbag','wig','clothes','jacket','hoodie','perfume','jewelry','necklace','wristwatch','sunglasses','cap','native','ankara','agbada','kaftan','skirt','bra','underwear','cosmetics','makeup kit','hair extension','hair extensions','extensions','human hair','bone straight','bundles','frontal','closure','attachment','braiding hair','lashes','eyelashes','lash','cream','body cream','lotion','skincare','skin care','serum','soap','lip gloss','lipstick','foundation','powder','nail polish','press on nails','body spray','hair cream','relaxer','shea butter'],
+  services: ['barber','barbing','hair styling','braids','braiding','makeup artist','i do makeup','nails','pedicure','manicure','plumber','plumbing work','electrician','wiring','carpenter','tailor','sewing','cleaning','laundry','repair','repairs','fix','photographer','photography','videography','tutor','lesson','lessons','dj','mc','event planning','decoration','graphic design','web design','driver','dispatch','delivery service','car wash','massage','home service','i offer']
+};
+const TYPES = { fashion: [['hair & wigs',/wig|hair extension|extensions|human hair|bone straight|bundles|frontal|closure|attachment|braiding hair|relaxer|hair cream/],['beauty & cosmetics',/lash|cream|lotion|skin ?care|serum|soap|lip|foundation|powder|nail polish|press on|perfume|body spray|cosmetic|makeup|shea/],['shoes',/shoe|sneaker|boot|slipper|sandal/],['bags',/bag/],['jewelry & watches',/jewel|necklace|watch|ring|bracelet|earring/],['clothes',/dress|gown|shirt|jeans|trouser|jacket|hoodie|skirt|native|ankara|agbada|kaftan|clothes/]], electronics: [['phone',/iphone|samsung|galaxy|phone|tecno|infinix|itel|redmi|xiaomi|pixel|oppo|vivo/],['laptop',/laptop|macbook|dell|lenovo|\bhp\b/],['TV',/\btv\b|television/],['game console',/ps5|ps4|playstation|xbox/],['audio',/airpod|earbud|headphone|headset|speaker/],['watch',/smartwatch|iwatch|apple watch/],['tablet',/tablet|ipad/],['power',/generator|inverter|solar|power ?bank/]],
+  home: [['appliance',/fridge|freezer|refrigerator|air conditioner|\bac\b|microwave|blender|fan|cooker|washing machine|dispenser|iron/],['furniture',/sofa|chair|table|bed|mattress|wardrobe|furniture|dining|shelf|cabinet/],['decor',/curtain|rug/]],
+  building: [['paint',/paint|emulsion/],['cement & blocks',/cement|blocks|sand|granite/],['tiles',/tiles/],['roofing',/roofing/],['iron & steel',/iron rod|rods/],['plumbing',/pipe|plumbing/],['electrical',/wire|cable/],['wood & doors',/wood|planks|doors|window/]],
+  property: [['self contain',/self ?-?con/],['flat',/flat|apartment/],['duplex',/duplex/],['bungalow',/bungalow/],['land',/\bland\b|plot|acre/],['shop / office',/shop|office/],['room',/room/]],
+  services: [['hair & beauty',/barb|hair|braid|makeup|nails|pedicure|manicure/],['repairs',/plumb|electric|wiring|carpent|repair|fix/],['events',/dj|mc|event|decoration|photograph|video/],['lessons',/tutor|lesson/],['cleaning & laundry',/clean|laundry|car wash/],['tailoring',/tailor|sewing/]] };
+const BRAND = { iphone:'iPhone', ipad:'iPad', macbook:'MacBook', airpods:'AirPods', airpod:'AirPod', iwatch:'iWatch', samsung:'Samsung', galaxy:'Galaxy', tecno:'Tecno', infinix:'Infinix', itel:'itel', redmi:'Redmi', xiaomi:'Xiaomi', pixel:'Pixel', hp:'HP', dell:'Dell', lenovo:'Lenovo', ps5:'PS5', ps4:'PS4', xbox:'Xbox', tv:'TV', lg:'LG', hisense:'Hisense', toyota:'Toyota', lexus:'Lexus', benz:'Benz', mercedes:'Mercedes', gle:'GLE', gla:'GLA', es:'ES', rx:'RX', rav4:'RAV4', bmw:'BMW', suv:'SUV', ac:'AC', hp2:'HP', pro:'Pro', max:'Max', plus:'Plus', ultra:'Ultra', mini:'Mini', uk:'UK', us:'US', pop:'POP', dangote:'Dangote', thermocool:'Thermocool', firman:'Firman', sumec:'Sumec', kva:'KVA' };
+const CONDS = ['Brand new','Foreign used','Nigerian used','Used'];
+
+/* ---------- the parser: one message -> what it understood ---------- */
+const NUMW = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10 };
+function money(raw, last){
+  // finds the price: 350k, 1.2m, 12.6 million, ₦350,000, 350000 naira, "price is 350000"
+  const s = raw.toLowerCase().replace(/₦\s*/g, ' naira ').replace(/(\d),(\d{3})/g, '$1$2').replace(/(\d),(\d{3})/g, '$1$2');
+  const re = /(naira\s*|\bn\s?)?(\d+(?:\.\d+)?)\s*(k\b|m\b|mil\b|million\b|thousand\b|naira\b|bn\b)?/g;
+  let m, best = null, lastOk = null;
+  while ((m = re.exec(s))) {
+    const after = s.slice(re.lastIndex, re.lastIndex + 12), before = s.slice(Math.max(0, m.index - 14), m.index);
+    let v = parseFloat(m[2]); const unit = m[3] || '', cur = !!m[1] || unit === 'naira';
+    if (/^\s*(gb|tb|hp|inch|"|kva|kg|l\b|litre|liter|bed|bedroom|plot|sqm|ram|mah|w\b|watt|year|yrs|seater|pcs|pieces|bags?\b|%|x\b|by\b|ft|feet|meter|m2)/.test(after) && !unit) continue;
+    if (/\b(iphone|galaxy|note|ps|pro|series|model|es|rx|gx|lx|nx|gle|gla|glk|ml|c|e|s|a)\s*-?$/.test(before) && !unit && !cur) continue;
+    if (unit === 'k' || unit === 'thousand') v *= 1e3; else if (unit === 'm' || unit === 'mil' || unit === 'million') v *= 1e6; else if (unit === 'bn') v *= 1e9;
+    v = Math.round(v);
+    const year = !unit && !cur && v >= 1990 && v <= 2035;
+    let score = (unit ? 3 : 0) + (cur ? 3 : 0) + (/(price|for|at|sell(ing)? (it )?for|cost|costs|going for|asking)\s*(is\s*)?$/.test(before) ? 2 : 0) + (v >= 1000 ? 1 : 0) - (year ? 5 : 0);
+    if (v < 100 && !unit && !cur) continue;
+    if (score > 0) lastOk = { v, score };
+    if (!best || score > best.score || (score === best.score && v > best.v)) best = { v, score };
+  }
+  if (last && lastOk) return lastOk.v;   // "no, sorry, 60 million": the last price said wins
+  return best && best.score > 0 ? best.v : null;
+}
+function hits(t, words){ let n = 0; for (const w of words) { const r = new RegExp('(^|[^a-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])'); if (r.test(t)) n += w.length > 5 ? 2 : 1; } return n; }
+let LEARN = {}; try { LEARN = JSON.parse(localStorage.getItem('tf_learn') || '{}') || {}; } catch (e) { LEARN = {}; }
+function learnFrom(titleText, cat){
+  if (!titleText || !cat) return;
+  titleText.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 4 && !['with','from','very','clean','sale','brand','used'].includes(w)).forEach((w) => { LEARN[w] = cat; });
+  try { localStorage.setItem('tf_learn', JSON.stringify(LEARN)); } catch (e) { /* not remembered */ }
+}
+function category(t){
+  for (const w of Object.keys(LEARN)) if (new RegExp('(^|[^a-z])' + w + '($|[^a-z])').test(t)) return LEARN[w];   // what sellers taught it
+  let best = null, bs = 0;
+  for (const k of Object.keys(KW)) { let s = hits(t, KW[k]); if (k === 'home' && /\b(ac|air ?condition(er)?|fridge|freezer|washing machine)\b/.test(t)) s += 3; if (k === 'services' && /\b(i do|i fix|i repair|i offer|book me|i make|available for|we do|we fix|we offer)\b/.test(t)) s += 5; if (k === 'food' && /\b(order|plates?|portions?)\b/.test(t)) s += 1; if (s > bs) { bs = s; best = k; } }
+  if (best === 'building' && /\b(paint(ing)? (job|work|service)|painter)\b/.test(t)) best = 'services';
+  return best;
+}
+function place(t, last){
+  const found = [];
+  for (const k of Object.keys(CITY)) { const r = new RegExp('(^|[^a-z])' + k + '(?=$|[^a-z])', 'g'); let m; while ((m = r.exec(t))) found.push({ at: m.index, len: k.length, city: CITY[k][0], state: CITY[k][1] }); }
+  if (!found.length) for (const s2 of STATES) { const k = s2.toLowerCase().replace('fct ', ''); const r = new RegExp('(^|[^a-z])' + k + '( state)?(?=$|[^a-z])', 'g'); let m; while ((m = r.exec(t))) found.push({ at: m.index, len: k.length, city: '', state: s2 }); }
+  if (!found.length) return null;
+  found.sort((a, b) => (last ? b.at - a.at : a.at - b.at) || b.len - a.len);   // "not Enugu, Nsukka": the last place said wins
+  return { city: found[0].city, state: found[0].state };
+}
+function condition(t, cat){
+  if (/brand ?new|\bnew\b|sealed|unused/.test(t) && !/new (price|year)/.test(t)) return 'Brand new';
+  if (/uk ?used|us ?used|london used|foreign ?used|tokunbo|belgium|toks\b/.test(t)) return 'Foreign used';
+  if (/nigerian? ?used|naija used|registered/.test(t)) return cat === 'cars' ? 'Nigerian used' : 'Used';
+  if (/fairly used|second ?hand|\bused\b/.test(t)) return cat === 'cars' ? 'Nigerian used' : 'Used';
+  return null;
+}
+const SMALL = ['and','for','with','of','in','per','to','or','by'];
+function caseWord(w, i){ const k = w.toLowerCase(); if (BRAND[k]) return BRAND[k]; if (i > 0 && SMALL.includes(k)) return k; if (/^\d+g$/i.test(w)) return w.toUpperCase(); if (/^\d+(\.\d+)?(kva|hp)$/i.test(w)) return w.replace(/[a-z]+$/i, (x) => x.toUpperCase()); if (/^\d+(gb|tb)$/i.test(w)) return w.toUpperCase(); if (/^\d/.test(w)) return w; return w.charAt(0).toUpperCase() + w.slice(1); }
+function title(raw, cat, pl){
+  let s = ' ' + raw.toLowerCase().replace(/[“”"!?]/g, ' ') + ' ';
+  s = s.replace(/^\s*(hi|hello|hey|please|pls|abeg)[, ]+/, ' ');
+  s = s.replace(/\b(i do|i fix|i offer|i make|we do|we offer|we fix)\b/g, ' ').replace(/\b(for me|for us)\b/g, ' ');
+  if (pl) [pl.city, pl.state].filter(Boolean).forEach((w) => { s = s.replace(new RegExp('\\b' + w.toLowerCase().replace('fct ', '') + '\\b', 'g'), ' '); });
+  s = s.replace(/\b(i'?m|i am|am|we are|we're)\s+(selling|listing)\b/g, ' ').replace(/\b(i want to|i wan|help me|please|pls|abeg|can you)\s+(sell|list)\b/g, ' ').replace(/\b(list|sell|selling|i have|i get|for sale|up for grabs|available)\b( this| my| a| an| the)?/g, ' ').replace(/\b(my|this|a|an|the)\b/g, ' ');
+  s = s.split(/[,;\n]|\.(?!\d)| per (?:plate|bag|piece|pack|year|annum|month|night|unit)|\s(?!(?:19|20)\d\d\b)\d{4,}\b| the price| is \d| for \d| at \d| price| going for| asking| in (?=[a-z])| located| location| at (?=[a-z])|₦|\bnaira\b| \d+(?:\.\d+)?\s*(?:k|m|million|thousand)\b/)[0];
+  s = s.replace(/\b(brand new|uk used|us used|foreign used|tokunbo|nigerian used|fairly used|used|clean|neat|very|sharp|working perfectly|with receipt|negotiable)\b/g, ' ');
+  const words = s.trim().split(/\s+/).filter(Boolean).slice(0, 8);
+  while (words.length && SMALL.concat(['location','is','it','its']).includes(words[words.length - 1])) words.pop();
+  if (!words.length) return '';
+  let out = words.map((w, i) => caseWord(w, i)).join(' ');
+  const gb = raw.match(/(\d+)\s?(gb|tb)\b(?!\s*ram)/i); if (gb && !/\d+\s?(GB|TB)/.test(out)) out += ' ' + gb[1] + gb[2].toUpperCase();
+  // put the brand first: "AC Hisense 1.5HP" -> "Hisense AC 1.5HP"
+  const FRONT = ['Haier Thermocool','Sumec Firman','Mercedes-Benz','Hisense','LG','Samsung','Midea','Panasonic','Scanfrost','Nexus','Elepaq','Sony','TCL','Toyota','Lexus','Honda','Hyundai','Kia','Ford','Dangote','BUA','Lafarge','Nike','Adidas','Dell','HP','Lenovo'];
+  for (const b of FRONT) { const i = out.indexOf(' ' + b); if (i > 0 && !/^\d/.test(out)) { out = b + ' ' + (out.slice(0, i) + out.slice(i + b.length + 1)).trim(); break; } }
+  return out.length > 70 ? out.slice(0, 70) : out;
+}
+/* model names people say without the brand: "ES350" -> Lexus ES 350, "Camry" -> Toyota Camry */
+const MODELS = [
+  [/\b(es|rx|gx|lx|nx)\s?-?(\d{3})\b/, 'Lexus', (m) => m[1].toUpperCase() + ' ' + m[2], 'cars'],
+  [/\b(gle|gla|glk|gl|ml|c|e)\s?-?(\d{3})\b/, 'Mercedes-Benz', (m) => m[1].toUpperCase() + ' ' + m[2], 'cars'],
+  [/\b(camry|corolla|highlander|venza|sienna|rav ?4|prado|hilux|avalon|land cruiser|4runner|yaris|matrix)\b/, 'Toyota', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()).replace('Rav 4', 'RAV4').replace('Rav4', 'RAV4'), 'cars'],
+  [/\b(accord|civic|cr-?v|pilot|odyssey)\b/, 'Honda', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()).replace(/Cr-?v/i, 'CR-V'), 'cars'],
+  [/\b(elantra|sonata|santa fe|tucson|accent)\b/, 'Hyundai', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()), 'cars'],
+  [/\b(sorento|sportage|optima)\b/, 'Kia', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()), 'cars'],
+  [/\b(explorer|escape|ranger)\b/, 'Ford', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()), 'cars'],
+  [/\b(altima|pathfinder|murano|xterra|rogue)\b/, 'Nissan', (m) => m[1].replace(/\b\w/g, (x) => x.toUpperCase()), 'cars'],
+  [/\b(?:samsung\s+)?(?:galaxy\s+)?([sa]\d{2}|note ?\d{1,2}|z ?fold ?\d?|z ?flip ?\d?)(\s?(?:ultra|plus|\+|fe))?\b/, 'Samsung Galaxy', (m) => (m[1].toUpperCase().replace(/^NOTE ?/, 'Note ').replace(/^Z ?FOLD ?/, 'Z Fold ').replace(/^Z ?FLIP ?/, 'Z Flip ').trim() + (m[2] ? ' ' + m[2].trim().replace(/^fe$/i, 'FE').replace(/^\w/, (x) => x.toUpperCase()) : '')), 'electronics']
+];
+function model(t){
+  for (const [re, brand, name, cat] of MODELS) { const m = t.match(re); if (m) { if (brand === 'Samsung Galaxy' && !/samsung|galaxy|\bs2\d\b|\ba[0-9]{2}\b/.test(t)) continue; return { brand, name: name(m), cat }; } }
+  return null;
+}
+const CORR = /(^|[^a-z])(no|sorry|i mean|i meant|correction|actually|instead|make it|change (it|the price|price|the location|location|town) to)(?=$|[^a-z])|\bnot [^,.]{1,25}(,| but\b)/;
+const PHONE = /(\+?234[\s-]?|0)([789][01]\d)[\s-]?(\d{3})[\s-]?(\d{4})\b/;
+const fmtPhone = (p) => p.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3');
+const maskPhone = (p) => p.replace(/^(\d{4})\d{3}(\d{4})$/, '$1 *** $2');
+/* misheard or misspelt words -> the real town or brand ("Asuka" -> Nsukka, "Lexis" -> Lexus) */
+const MISHEAR = { asuka: 'nsukka', nsuka: 'nsukka', insuka: 'nsukka', insukka: 'nsukka', ensukka: 'nsukka', nsukah: 'nsukka', sukka: 'nsukka', enegu: 'enugu', enugo: 'enugu', inugu: 'enugu', lexis: 'lexus', lexxus: 'lexus', toyata: 'toyota', hisence: 'hisense', samson: 'samsung', infinics: 'infinix', techno: 'tecno', iphon: 'iphone', ifone: 'iphone' };
+let FIX = {}; try { FIX = JSON.parse(localStorage.getItem('tf_fix') || '{}') || {}; } catch (e) { FIX = {}; }
+const skel = (w) => w.toLowerCase().replace(/^[aein]+/, '').replace(/(.)\1+/g, '$1');
+const TOWN1 = Object.keys(CITY).filter((k) => !k.includes(' ') && k.length >= 4);
+const BRANDW = ['lexus','toyota','honda','hyundai','mercedes','hisense','samsung','infinix','iphone','tecno','thermocool','scanfrost','panasonic','lenovo','macbook','playstation','generator','freezer','refrigerator','highlander','corolla'];
+function lev(a, b){ const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+const KNOWN = new Set(['sale','used','clean','brand','price','location','selling','sell','list','with','from','very','have','need','please','thanks','sorry','phone','number','call','delivery','available','negotiable','plate','year','model','black','white','silver','grey','gray','blue','green','gold','pink','rose','space','inch','seater','bedroom','flat','rent','house','land','plot','shop','office','fully','full','option','options','engine','auto','manual','foreign','nigerian','tokunbo','still','good','condition','working','perfectly','original','accident','free','mileage','leather','seats','sound','system','camera','screen','battery','health','extension','extensions','hair','human','bundle','bundles']);
+function fixText(raw){
+  const fixes = [];
+  const out = raw.replace(/[A-Za-z]{3,}/g, (w) => {
+    const k = w.toLowerCase();
+    if (FIX[k] != null && FIX[k] !== k) { fixes.push([w, FIX[k]]); return FIX[k]; }
+    if (MISHEAR[k] != null) { if (MISHEAR[k]) fixes.push([w, MISHEAR[k]]); return MISHEAR[k]; }
+    if (KNOWN.has(k) || CITY[k] || BRAND[k] || k.length < 4) return w;
+    for (const t of TOWN1) if (skel(t) === skel(k) && Math.abs(t.length - k.length) <= 2) { fixes.push([w, t]); return t; }
+    if (k.length >= 5) for (const b of BRANDW) if (b !== k && Math.abs(b.length - k.length) <= 1 && lev(b, k) <= 1 && b[0] === k[0]) { fixes.push([w, b]); return b; }
+    return w;
+  });
+  return { text: out.replace(/\s+/g, ' '), fixes };
+}
+function learnFix(oldText, newText){
+  const a = String(oldText || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), b = String(newText || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!a.length || a.length !== b.length) return;
+  a.forEach((w, i) => { if (w !== b[i] && /^[a-z]{3,}$/.test(w) && /^[a-z]{3,}$/.test(b[i])) FIX[w] = b[i]; });
+  try { localStorage.setItem('tf_fix', JSON.stringify(FIX)); } catch (e) { /* not remembered */ }
+}
+function typeOf(t, cat){ for (const [name, re] of (TYPES[cat] || [])) if (re.test(t)) return name; if (cat === 'cars') { const y = t.match(/\b(19[89]\d|20[0-3]\d)\b/); return y ? y[1] + ' model' : ''; } return ''; }
+function parse(raw){
+  const out = {};
+  const ph = raw.match(PHONE); if (ph) { out.phone = '0' + ph[2] + ph[3] + ph[4]; raw = raw.replace(ph[0], ' '); }
+  raw = raw.replace(/\b(my )?(phone|call|whatsapp)( number| no\.?| line)?( is)?\s*[:\-]?\s*(?=\s|$)/gi, ' ');
+  const t = ' ' + raw.toLowerCase().replace(/₦/g, ' ₦') + ' ';
+  const fix = CORR.test(t);
+  const md = model(t);
+  let c = category(t); if (!c && md) c = md.cat; if (md && md.cat === 'cars' && c !== 'cars' && !/\b(i fix|i repair|repair|spare|parts?)\b/.test(t)) c = 'cars'; if (c) out.cat = c;
+  const p = money(raw, fix); if (p) out.price = p;
+  const pl = place(t, fix); if (pl) { if (pl.city) out.city = pl.city; out.state = pl.state; }
+  if (fix) out.fixed = true;
+  const cd = condition(t, c); if (cd) out.cond = cd;
+  const ty = c && typeOf(t, c); if (ty) out.type = ty;
+  if (!/^\s*(price|location|it'?s in|it is in|city|state|condition|change)\b/.test(t)) { const parts = raw.split(/[,;\n]|\.(?!\d)/), pick = (c && KW[c] && parts.find((x) => hits(' ' + x.toLowerCase() + ' ', KW[c]) > 0)) || raw; const ti = title(pick, c, pl); if (ti && c === 'services' && /\b(fix|repair)/.test(t) && !/repair/i.test(ti)) out.title = ti + ' repair'; if (ti && /[a-z]/i.test(ti) && !out.title) out.title = ti; }
+  if (md && (out.title || /^\s*\S+(\s+\S+)?\s*$/.test(raw) || md.cat === 'cars')) {   // brand + model, e.g. "2016 Lexus ES 350"
+    const yr = (t.match(/\b(19[89]\d|20[0-3]\d)\b/) || [])[1];
+    const extra = (out.title || '').replace(new RegExp('\\b(' + md.brand.split(/[ -]/).join('|') + '|' + md.name.split(' ').join('|') + '|' + (yr || 'xx') + ')\\b', 'gi'), ' ').replace(/\b(es|rx|gx|lx|nx|gle|gla|glk|gl|ml|c|e)\s?-?\d{3}\b/gi, ' ').replace(/\bgalaxy\b|\bsamsung\b/gi, ' ').replace(/\s+/g, ' ').trim();
+    out.title = [md.cat === 'cars' ? yr : '', md.brand, md.name, md.cat === 'cars' ? '' : extra].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    if (md.cat === 'cars' && extra && /full option|accident free|first body|leather/i.test(extra)) out.title += ' ' + (extra.match(/full option|accident free|first body/i) || [''])[0].replace(/\b\w/g, (x) => x.toUpperCase());
+  }
+  const notes = [];
+  if (/negotiable/.test(t)) notes.push(/not negotiable|non[- ]?negotiable|fixed price/.test(t) ? 'Price is fixed.' : 'Price is slightly negotiable.');
+  if (/deliver/.test(t)) notes.push('Delivery available.');
+  if (/pick ?up/.test(t)) notes.push('Pickup available.');
+  if (/clean|neat|sharp/.test(t)) notes.push('Very clean.');
+  const ram = raw.match(/(\d+)\s?gb\s*ram/i); if (ram) notes.push(ram[1] + 'GB RAM.');
+  const bh = raw.match(/(\d{2,3})\s?%/); if (bh && c === 'electronics') notes.push('Battery health ' + bh[1] + '%.');
+  const bd = t.match(/\b(\d|one|two|three|four|five)\s*(bed|bedroom)/); if (bd) notes.push((NUMW[bd[1]] || bd[1]) + ' bedroom' + ((NUMW[bd[1]] || +bd[1]) > 1 ? 's' : '') + '.');
+  if (c === 'property') { if (/rent|per (year|annum)|yearly|\/ ?yr|lease|annual/.test(t)) notes.push('For rent.'); else if (/sale|sell/.test(t)) notes.push('For sale.'); }
+  if (notes.length) out.notes = notes;
+  return out;
+}
+window.__parse = parse; window.__money = money; window.__fix = fixText;
+
+/* ---------- state + UI ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const naira = (v) => '₦' + Number(v).toLocaleString('en-NG');
+const store = { get(k){ try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* not remembered */ } } };
+const fresh = () => { const ph = store.get('tf_phone'); return { title: '', cat: '', type: '', price: '', cond: '', city: '', state: '', desc: '', photos: [], notes: [], said: [], phone: ph || '', call: !!ph, townUsed: false }; };
+let st = fresh();
+$('f_cat').innerHTML = '<option value="">Choose…</option>' + Object.entries(CATS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+$('f_cond').innerHTML = '<option value="">Choose…</option>' + CONDS.map((c) => `<option>${c}</option>`).join('');
+$('f_state').innerHTML = '<option value="">Choose…</option>' + STATES.map((s) => `<option>${s}</option>`).join('');
+
+const SAMPLES = ['Selling my iPhone 12 Pro Max 128gb, UK used, very clean, 350k, Nsukka', '2016 Lexus ES 350 foreign used, 12.6m, Enugu', '2 bedroom flat for rent 850k per year in Nsukka', 'I do braids and wig revamping, from 15k, Ikeja Lagos', 'Brand new 7 seater sofa 500k Nsukka, delivery available', 'Dangote cement 50kg, ₦9,500 per bag, Enugu'];
+$('chips').innerHTML = SAMPLES.map((s, i) => `<button type="button" data-i="${i}">${esc(s.length > 34 ? s.slice(0, 32) + '…' : s)}</button>`).join('');
+
+function say(who, html){ const d = document.createElement('div'); d.className = 'b ' + who; d.innerHTML = html; $('msgs').appendChild(d); $('msgs').scrollTop = $('msgs').scrollHeight; }
+function describe(){
+  const bits = [];
+  if (st.title) bits.push(st.title + '.');
+  if (st.cond) bits.push('Condition: ' + st.cond.toLowerCase() + '.');
+  bits.push(...st.notes);
+  const where = [st.city, st.state].filter(Boolean).join(', ');
+  if (where) bits.push('Located in ' + where + '.');
+  bits.push('Chat with me on TFinder to buy.');
+  return bits.join(' ');
+}
+function missing(){ const m = []; if (!st.title) m.push('title'); if (!st.cat) m.push('cat'); if (!st.price) m.push('price'); if (!st.state) m.push('state'); if (!st.city) m.push('city'); if (!st.photos.length) m.push('photos'); return m; }
+function paint(){
+  $('f_title').value = st.title; $('f_cat').value = st.cat; $('f_type').value = st.type; $('f_price').value = st.price ? Number(st.price).toLocaleString('en-NG') : '';
+  $('f_phone').value = st.phone ? fmtPhone(st.phone) : ''; $('f_call').checked = !!(st.call && st.phone); $('f_call').disabled = !st.phone;
+  $('f_cond').value = st.cond; $('f_city').value = st.city; $('f_state').value = st.state; $('f_desc').value = st.desc || describe();
+  const miss = missing();
+  ['title', 'cat', 'price', 'state', 'city', 'photos'].forEach((k) => $('L_' + k).classList.toggle('miss', miss.includes(k)));
+  $('pvt').textContent = st.title || 'Your item';
+  $('pvp').textContent = st.price ? naira(st.price) + (st.cat === 'property' && st.notes.includes('For rent.') ? ' / year' : '') : '₦ price';
+  $('pvm').textContent = [st.city, st.state].filter(Boolean).join(', ') || 'City, State';
+  $('pvpills').innerHTML = [st.cat && CATS[st.cat], st.type, st.cond, st.call && st.phone ? '📞 Call button on' : '', ...st.notes.filter((n) => /Delivery|negotiable|fixed/.test(n)).map((n) => n.replace('.', ''))].filter(Boolean).map((p) => `<span>${esc(p)}</span>`).join('');
+  $('pvimg').innerHTML = st.photos.length ? `<img src="${st.photos[0]}" alt="Main photo">${st.cat ? `<span class="ct">${esc(CATS[st.cat])}</span>` : ''}<span class="n">${st.photos.length} photo${st.photos.length > 1 ? 's' : ''}</span>` : '<span>Your photos show here</span>';
+  $('thumbs').innerHTML = st.photos.slice(1).map((u) => `<img src="${u}" alt="">`).join('');
+}
+const ASK = { title: 'What exactly are you selling? (e.g. "iPhone 12 Pro Max 128GB")', cat: 'Which category is it? Pick one in the form.', price: 'How much are you selling it for? (e.g. "350k" or "1.2m")', state: 'Where is it? Tell me the town, e.g. "Nsukka".', city: 'Which town or city is it in?', photos: 'Now add photos 📷 — tap "Photos" in the form and pick from your gallery.' };
+function reply(got){
+  const lines = [];
+  const show = { title: 'Title', cat: 'Category', type: 'Type', price: 'Price', cond: 'Condition', city: 'City', state: 'State' };
+  for (const k of Object.keys(show)) if (got[k]) lines.push(`${show[k]}: <b>${esc(k === 'price' ? naira(got[k]) : k === 'cat' ? CATS[got[k]] : got[k])}</b>`);
+  if (got.notes) lines.push('Noted: ' + esc(got.notes.join(' ')));
+  if (got.fixes && got.fixes.length) lines.push('✏️ I corrected ' + got.fixes.map(([a, b]) => `"${esc(a)}" to <b>${esc(caseWord(b, 0))}</b>`).join(', ') + '.');
+  if (got.fixed && (got.price || got.city || got.state)) lines.push('↩️ Updated with your correction.');
+  if (got.phone) lines.push(`📞 Call number saved: <b>${esc(maskPhone(got.phone))}</b> — buyers get a Call button, and I'll add it to your next listings too.`);
+  if (got.townUsed) lines.push(`📍 I used your usual town, <b>${esc([st.city, st.state].filter(Boolean).join(', '))}</b>. Say another town to change it.`);
+  const miss = missing();
+  if (got.google) lines.push('🔎 I checked Google to pick the category — change it in the form if it\'s wrong.');
+  let html = lines.length ? 'Got it 👍\n' + lines.join('\n') : "I didn't catch the details there. Try something like: \"iPhone 12, 128gb, UK used, 350k, Nsukka\".";
+  if (miss.length) html += '\n\n' + ASK[miss[0]];
+  else html += '\n\nAll set ✅ Check the form, change anything that\'s wrong, then tap "Post listing".';
+  say('ai', html);
+}
+function handle(text){
+  text = text.trim(); if (!text) return;
+  say('me', esc(text)); st.said.push(text);
+  const fx = fixText(text);
+  const got = parse(fx.text); if (fx.fixes.length) got.fixes = fx.fixes;
+  if (got.phone) { st.phone = got.phone; st.call = true; store.set('tf_phone', got.phone); }
+  // a short answer like "350k" or "Nsukka" fills just that field
+  for (const k of ['title', 'cat', 'type', 'price', 'cond', 'city', 'state']) if (got[k] && !(k === 'title' && st.title && !got.cat && text.split(/\s+/).length < 4)) st[k] = got[k];
+  if (got.notes) for (const n of got.notes) if (!st.notes.includes(n)) st.notes.push(n);
+  if (got.city || got.state) store.set('tf_town', { city: st.city, state: st.state });
+  else if (!st.state && st.title) { const tw = store.get('tf_town'); if (tw && tw.state) { st.city = tw.city || ''; st.state = tw.state; got.townUsed = true; } }
+  st.desc = '';
+  $('done').hidden = true;
+  if (!st.cat && (got.title || st.title)) {
+    guessCategory(got.title || st.title || text).then((c) => { if (c && !st.cat) { st.cat = c; got.cat = c; const ty = typeOf(' ' + (st.title + ' ' + text).toLowerCase() + ' ', c); if (ty) { st.type = ty; got.type = ty; } got.google = true; } paint(); reply(got); });
+    return;
+  }
+  setTimeout(() => { paint(); reply(got); }, 250);
+}
+$('send').addEventListener('click', () => { handle($('say').value); $('say').value = ''; suggest(); $('say').focus(); });
+$('say').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('send').click(); } });
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) handle(SAMPLES[+b.dataset.i]); });
+const bind = (id, key, fn) => $(id).addEventListener('input', () => { st[key] = fn ? fn($(id).value) : $(id).value; if (key !== 'desc') st.desc = st.desc; paint(); });
+bind('f_title', 'title'); bind('f_type', 'type'); bind('f_city', 'city'); bind('f_desc', 'desc');
+let before = {}; ['f_title', 'f_city'].forEach((id) => { $(id).addEventListener('focus', () => { before[id] = $(id).value; }); $(id).addEventListener('change', () => learnFix(before[id], $(id).value)); });
+$('f_phone').addEventListener('change', () => { const m = $('f_phone').value.match(PHONE); st.phone = m ? '0' + m[2] + m[3] + m[4] : ''; st.call = !!st.phone; if (st.phone) store.set('tf_phone', st.phone); paint(); });
+$('f_call').addEventListener('change', () => { st.call = $('f_call').checked; paint(); });
+$('f_price').addEventListener('change', () => { const v = money($('f_price').value) || parseInt($('f_price').value.replace(/\D/g, ''), 10); st.price = v || ''; paint(); });
+['f_cat', 'f_cond', 'f_state'].forEach((id, i) => $(id).addEventListener('change', () => { st[['cat', 'cond', 'state'][i]] = $(id).value; if (id === 'f_cat' && st.cat) { learnFrom(st.title, st.cat); say('ai', `Thanks — I'll remember that "${esc(st.title || 'this')}" goes under <b>${esc(CATS[st.cat])}</b>.`); } paint(); }));
+$('f_photos').addEventListener('change', () => {
+  const files = Array.from($('f_photos').files || []).filter((f) => /^image\//.test(f.type)).slice(0, 8 - st.photos.length);
+  files.forEach((f) => st.photos.push(URL.createObjectURL(f)));
+  if (files.length) { paint(); say('ai', `📷 ${st.photos.length} photo${st.photos.length > 1 ? 's' : ''} added. The first one is the cover.` + (missing().length ? '\n\n' + ASK[missing()[0]] : '\n\nAll set ✅ Check the form, then tap "Post listing".')); }
+});
+$('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const miss = missing();
+  const d = $('done'); d.hidden = false;
+  if (miss.length) { d.style.borderColor = 'rgba(240,179,90,.6)'; d.style.background = 'rgba(240,179,90,.1)'; d.style.color = '#f6dcb0'; d.textContent = 'Still missing: ' + miss.map((m) => ({ title: 'title', cat: 'category', price: 'price', state: 'state', city: 'city', photos: 'photos' }[m])).join(', ') + '.'; return; }
+  if (st.state) store.set('tf_town', { city: st.city, state: st.state });
+  d.removeAttribute('style'); d.textContent = '✅ Demo: your listing is ready. Nothing was posted — in the real TFinder this is where it would go live.';
+});
+$('reset').addEventListener('click', () => { st = fresh(); $('msgs').innerHTML = ''; $('done').hidden = true; $('f_photos').value = ''; intro(); paint(); });
+function intro(){ const tw = store.get('tf_town'); say('ai', "Hi 👋 Tell me what you're selling in one message — what it is, the price and where it is. You can add your phone number too if you want a Call button.\n\nExample: \"2016 ES350, tokunbo, 60 million, Enugu\"\n\nMade a mistake? Just say \"no, 55 million\" or \"not Enugu, Nsukka\"." + (st.phone ? `\n\n📞 Your call number ${maskPhone(st.phone)} is saved and will be added.` : '') + (tw && tw.state ? `\n📍 Your usual town: ${[tw.city, tw.state].filter(Boolean).join(', ')}.` : '')); }
+
+/* ---------- suggestions while typing (like a keyboard) ---------- */
+const TOWNS = ['Nsukka','Enugu','Lagos','Ikeja','Lekki','Yaba','Abuja','Port Harcourt','Ibadan','Ilorin','Benin City','Warri','Asaba','Owerri','Aba','Onitsha','Awka','Nnewi','Abakaliki','Calabar','Uyo','Kano','Kaduna','Jos','Ile-Ife','Osogbo','Akure','Abeokuta','Ota','Ajah','Surulere','Ikorodu','Ojo','Umuahia','Agbani','Obollo-Afor','UNN'];
+const WORDS = ['iPhone','Samsung','Galaxy','Tecno','Infinix','itel','Redmi','Xiaomi','Pixel','HP','Dell','Lenovo','MacBook','PlayStation','PS5','PS4','Xbox','AirPods','Hisense','LG','Midea','Haier Thermocool','Scanfrost','Nexus','Panasonic','Sony','TCL','Sumec Firman','Elepaq','Toyota','Lexus','Honda','Mercedes-Benz','Hyundai','Kia','Ford','Nissan','Peugeot','Camry','Corolla','Highlander','Venza','Sienna','generator','inverter','laptop','television','fridge','freezer','air conditioner','washing machine','microwave','sofa','mattress','wardrobe','dining table','self contain','bedroom flat','flat','for rent','for sale','duplex','bungalow','land','cement','paint','tiles','roofing sheets','iron rods','sneakers','shoes','gown','handbag','wig','perfume','jollof rice','fried rice','small chops','shawarma','cake','braids','barbing','makeup','plumbing','electrical work','delivery available','negotiable','brand new','UK used','Nigerian used','Tokunbo'];
+const CTX = [
+  [/\b(ac|air ?condition(er)?)\b/, ['Hisense','LG','Samsung','Midea','Haier Thermocool','Panasonic','1HP','1.5HP','2HP','inverter','split unit','window unit']],
+  [/\biphone\b/, ['11','12','13','14','15','16','Pro','Pro Max','Plus','64GB','128GB','256GB','512GB','battery health 90%']],
+  [/\b(samsung|galaxy)\b(?!.*\b(ac|tv|fridge)\b)/, ['S21','S22','S23','S24','S25','A15','A25','A55','Note 20','Z Fold','Z Flip','Ultra','128GB','256GB']],
+  [/\b(tecno|infinix|itel)\b/, ['Camon','Spark','Pova','Phantom','Hot','Note','Zero','64GB','128GB','8GB RAM']],
+  [/\b(laptop|macbook|dell|lenovo|\bhp\b)\b/, ['HP','Dell','Lenovo','MacBook','Core i5','Core i7','8GB RAM','16GB RAM','256GB SSD','512GB SSD','touchscreen']],
+  [/\b(tv|television)\b/, ['LG','Samsung','Hisense','Sony','TCL','32 inch','43 inch','55 inch','65 inch','smart TV','4K']],
+  [/\bgenerator\b/, ['Sumec Firman','Elepaq','Tiger','Honda','Thermocool','2.5KVA','3.5KVA','5KVA','7.5KVA','key start']],
+  [/\b(fridge|freezer|refrigerator)\b/, ['LG','Haier Thermocool','Hisense','Nexus','Scanfrost','chest freezer','double door','inverter']],
+  [/\btoyota\b/, ['Camry','Corolla','Highlander','Venza','RAV4','Sienna','Hilux','Prado']],
+  [/\blexus\b/, ['ES 350','RX 350','GX 460','LX 570','IS 250']],
+  [/\bhonda\b/, ['Accord','Civic','CR-V','Pilot']],
+  [/\b(benz|mercedes)\b/, ['C300','E350','GLE 350','GLK 350','ML 350']],
+  [/\b(car|toyota|lexus|honda|benz|mercedes|hyundai|kia|ford|nissan)\b/, ['2012','2014','2016','2018','2020','Tokunbo','Nigerian used','full option','accident free']],
+  [/\b(car|motor|vehicle)\b/, ['Toyota','Lexus','Honda','Mercedes-Benz','Hyundai','Kia']],
+  [/\b(flat|room|house|self ?con|apartment|duplex|bungalow|lodge|bedroom)\b/, ['self contain','1 bedroom flat','2 bedroom flat','3 bedroom flat','duplex','for rent','for sale','per year','prepaid meter','running water','parking space','fenced']],
+  [/\b(sofa|chair|bed|mattress|wardrobe|table)\b/, ['3 seater','5 seater','7 seater','6 by 6','4 by 6','leather','brand new','delivery available']],
+  [/\b(cement)\b/, ['Dangote','BUA','Lafarge','50kg','per bag']],
+  [/\b(paint)\b/, ['emulsion','gloss','satin','20 litres','4 litres','per bucket']],
+  [/\b(shoe|shoes|sneakers|boots|slippers)\b/, ['size 40','size 41','size 42','size 43','size 44','size 45','Nike','Adidas','brand new']],
+  [/\b(rice|chicken|cake|food|small chops|shawarma|pizza|soup|meal)\b/, ['per plate','per pack','delivery available','order ahead','small chops','jollof rice','fried rice']],
+  [/\b(i do|i fix|i offer|barb|braid|makeup|plumb|electric|repair|tailor|clean)\b/, ['home service','from','per hour','weekends too','same day']]
+];
+function suggest(){
+  const box = $('sugg'), v = $('say').value, low = v.toLowerCase();
+  $('chips').hidden = !!v.trim();   // examples step aside while they type
+  if (!v.trim()) { box.hidden = true; box.innerHTML = ''; return; }
+  const last = (low.match(/([a-z0-9.-]+)$/) || [])[1] || '';
+  const has = (w) => low.includes(w.toLowerCase());
+  const out = [], seen = new Set(), add = (w, kind) => { const k = w.toLowerCase(); if (!seen.has(k) && !has(w) && out.length < 12) { seen.add(k); out.push([w, kind]); } };
+  // 1. finish the word being typed (towns and brands)
+  if (last.length >= 2 && !/\s$/.test(v)) for (const w of TOWNS.concat(WORDS)) if (w.toLowerCase().startsWith(last) && w.toLowerCase() !== last) add(w, 'p');
+  // 2. what usually goes with what they wrote
+  for (const [re, list] of CTX) if (re.test(low)) list.forEach((w) => add(w, 'a'));
+  // skip what they already gave (a model, storage, size, year…)
+  const DROP = [[/\d+\s?(gb|tb)\b(?!\s*(ram|ssd))/, /^\d+(GB|TB)$/], [/\b(19|20)\d\d\b/, /^(19|20)\d\d$/], [/\d(\.\d)?\s?hp\b/, /^\d(\.\d)?HP$/], [/\d(\.\d)?\s?kva/, /KVA$/],
+    [/iphone\s*\d{2}/, /^\d{2}$/], [/\b[sa]\d{2}\b|z ?fold|z ?flip|note ?\d/, /^([SA]\d{2}|Note \d+|Z (Fold|Flip))$/], [/size \d/, /^size \d/], [/\d\s?inch/, /inch$/],
+    [/brand ?new|uk ?used|us ?used|foreign ?used|tokunbo|nigerian ?used|\bused\b/, /^(brand new|uk used|nigerian used|tokunbo)$/i], [/\d\s?(seater)/, /seater$/], [/\d\s?bed/, /bedroom flat$/]];
+  for (const [when, what] of DROP) if (when.test(low)) for (let i = out.length - 1; i >= 0; i--) if (what.test(out[i][0]) && out[i][1] !== 'p') out.splice(i, 1);
+  // 3. what is still missing: condition, then a town
+  const p = parse(v);
+  if (p.cat && !p.cond && !['food', 'services', 'property'].includes(p.cat)) (p.cat === 'cars' ? ['Brand new', 'Tokunbo', 'Nigerian used'] : ['Brand new', 'UK used', 'Nigerian used']).forEach((w) => add(w, 'a'));
+  if (p.cat && !p.state) ['Nsukka', 'Enugu', 'Lagos', 'Abuja', 'Port Harcourt'].forEach((w) => add(w, 'a'));
+  box.hidden = !out.length;
+  box.innerHTML = out.length ? '<span>Tap to add:</span>' + out.map(([w, k], i) => `<button type="button" class="${k}" data-k="${k}" data-w="${esc(w)}">${esc(w)}</button>`).join('') : '';
+}
+$('say').addEventListener('input', suggest);
+$('sugg').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const el = $('say'); let v = el.value; const w = b.dataset.w;
+  if (b.dataset.k === 'p') v = v.replace(/[A-Za-z0-9.-]+$/, w) + ' ';            // finish the word
+  else v = v.replace(/\s*$/, '') + (/[,(]$/.test(v.trim()) || !v.trim() ? ' ' : ' ') + w + ' ';   // add after
+  el.value = v; suggest(); el.focus();
+  try { el.setSelectionRange(v.length, v.length); } catch (err) { /* older phones */ }
+});
+
+/* ---------- Google suggestions (through TFinder's Supabase; public key only) ---------- */
+const SUGGEST_URL = 'https://qtfztwyyqrqgykzceawg.supabase.co/functions/v1/suggest';
+const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF0Znp0d3l5cXJxZ3lremNlYXdnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNjE0OTEsImV4cCI6MjEwOTkzNzQ5MX0.Mq06OBsGAqkn5OQfHEfZpqJg5nePT4RWfYrdI0kT16I';
+const gCache = {}; let gTimer = 0;
+const GJUNK = /\b(app|download|styles?|pictures?|brands?|meaning|how to|what is|images?|logo|near|lagos|abuja|online|store|shop|company|customer care|login)\b/;
+function itemPart(v){
+  let s = ' ' + v.toLowerCase() + ' ';
+  s = s.replace(/₦?\s?\d[\d,]*(\.\d+)?\s*(k|m|million|thousand|naira)\b/g, ' ').replace(/₦\s?[\d,]+/g, ' ').replace(/\b\d{4,}\b/g, (x) => (/^(19|20)\d\d$/.test(x) ? x : ' '));
+  for (const k of Object.keys(CITY)) s = s.replace(new RegExp('(^|[^a-z])' + k + '(?=$|[^a-z])', 'g'), ' ');
+  for (const st2 of STATES) s = s.replace(new RegExp('(^|[^a-z])' + st2.toLowerCase().replace('fct ', '') + '(?=$|[^a-z])', 'g'), ' ');
+  s = s.replace(/\b(i'?m|i am|selling|sell|list|my|this|the|a|for sale|price is|price|location is|location|in|at|brand new|uk used|nigerian used|foreign used|tokunbo|used|clean|negotiable|delivery available)\b/g, ' ');
+  return s.replace(/[^a-z0-9 .+-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+function keepParts(v){
+  const low = v.toLowerCase(), keep = [];
+  const pr = v.match(/₦?\s?\d[\d,]*(\.\d+)?\s*(k|m|million|thousand|naira)\b|₦\s?[\d,]+/i); if (pr) keep.push(pr[0].trim());
+  const c = condition(' ' + low + ' ', ''); if (c) keep.push(c === 'Foreign used' ? (low.match(/uk ?used|us ?used|tokunbo|foreign ?used|belgium/) || ['UK used'])[0] : c.toLowerCase());
+  const pl = place(' ' + low + ' '); if (pl) keep.push(pl.city || pl.state);
+  return keep.join(', ');
+}
+async function google(q){
+  q = (q || '').trim(); if (q.length < 2) return [];
+  if (gCache[q]) return gCache[q];
+  try {
+    const r = await fetch(SUGGEST_URL + '?q=' + encodeURIComponent(q), { headers: { Authorization: 'Bearer ' + ANON, apikey: ANON } });
+    const j = r.ok ? await r.json() : { s: [] };
+    gCache[q] = (j.s || []).filter((x) => x !== q && !GJUNK.test(x)).slice(0, 6);
+  } catch (e) { gCache[q] = []; }
+  return gCache[q];
+}
+const titleCase = (x) => x.split(' ').map((w, i) => caseWord(w, i)).join(' ');
+function googleChips(){
+  const v = $('say').value, q = itemPart(v);
+  clearTimeout(gTimer);
+  if (q.length < 2) return;
+  if (gCache[q]) { drawG(q); return; }
+  gTimer = setTimeout(async () => { await google(q); if (itemPart($('say').value) === q) drawG(q); }, 350);
+}
+function drawG(q){
+  const list = gCache[q] || []; if (!list.length) return;
+  const box = $('sugg'); box.querySelectorAll('button.g').forEach((b) => b.remove());
+  const after = box.querySelector('span') || null;
+  if (!after) { box.insertAdjacentHTML('afterbegin', '<span>Tap to add:</span>'); }
+  const html = list.map((w) => `<button type="button" class="g" data-k="g" data-w="${esc(titleCase(w))}">🔎 ${esc(titleCase(w))}</button>`).join('');
+  box.querySelector('span').insertAdjacentHTML('afterend', html); box.hidden = false;
+}
+$('say').addEventListener('input', googleChips);
+$('sugg').addEventListener('click', (e) => {
+  const b = e.target.closest('button.g'); if (!b) return;
+  e.stopImmediatePropagation();
+  const el = $('say'), keep = keepParts(el.value);
+  el.value = b.dataset.w + (keep ? ', ' + keep : '') + ' '; suggest(); googleChips(); el.focus();
+}, true);
+// when our word lists don't know the item, ask Google what it is
+async function guessCategory(text){
+  const q = itemPart(text); if (q.length < 2) return null;
+  const list = await google(q);
+  const c = category(' ' + [q].concat(list).join(' | ') + ' ');
+  return c;
+}
+
+/* ---------- real microphone (Chrome on Android, Safari on iPhone with Siri on) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, base = '';
+$('mic').addEventListener('click', () => {
+  if (!SR) { say('ai', "This browser can't listen yet. Use the 🎤 on your keyboard, or open this page in Chrome (Android) or Safari (iPhone)."); return; }
+  if (listening) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'en-NG'; rec.continuous = true; rec.interimResults = true;
+  base = $('say').value.trim(); base = base ? base + ' ' : '';
+  rec.onresult = (ev) => { let fin = '', mid = ''; for (let i = 0; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) fin += r[0].transcript + ' '; else mid += r[0].transcript; } $('say').value = (base + fin + mid).replace(/\s+/g, ' '); suggest(); };
+  rec.onerror = (ev) => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') say('ai', 'The microphone is blocked. Allow it for this site in your browser settings, or use the 🎤 on your keyboard.'); else if (ev.error === 'no-speech') say('ai', "I didn't hear anything. Tap 🎤 and talk a bit closer to the phone."); };
+  rec.onend = () => { listening = false; $('mic').classList.remove('on'); $('mic').setAttribute('aria-pressed', 'false'); $('hint').textContent = '🎤 Check what I heard, fix anything, then tap Send.'; suggest(); googleChips(); };
+  try { rec.start(); listening = true; $('mic').classList.add('on'); $('mic').setAttribute('aria-pressed', 'true'); $('hint').textContent = '🔴 Listening… talk freely, then tap 🎤 again to stop.'; } catch (err) { say('ai', 'The mic could not start here. Use the 🎤 on your keyboard instead.'); }
+});
+intro(); paint();
+}
+</script>
